@@ -21,6 +21,10 @@ Notatnik `model2_szczegolowy.ipynb` należy uruchamiać od pierwszej komórki w 
 
 Jeden plik CSV zawiera kolumny `Godzina`, `Zapotrz_MW`, `Cena_PLN_MWh`, `T_amb_C`. Każdy wiersz odpowiada jednej godzinie. Przykład znajduje się w `profil_dobowy_przyklad.csv`; aplikacja pozwala go pobrać i zastąpić własnym plikiem. Solver interpretuje cenę jako PLN/MWh **według LHV** (dolnej wartości opałowej), bo taka jest podstawa modelowej sprawności. W polskich rozliczeniach gazu MWh może być oparte na **cieple spalania (HHV)**; przed analizą finansową trzeba przeliczyć podstawę ceny według danych dostawcy. [Opis zasady rozliczenia energii gazu](https://www.tauron.pl/-/media/offer-documents/gaz/dokumenty-odnowienia-gaz/gaz_zasady_przeliczania_m3_na_kwh.ashx).
 
+W każdej zakładce znajduje się zsynchronizowany suwak przesunięcia temperatury profilu. Wartość dodaje się do `T_amb_C` w każdej godzinie, zachowując kształt dobowego przebiegu; `0 °C` oznacza oryginalny CSV. Zmiana automatycznie przelicza harmonogram oraz wyniki we wszystkich zakładkach. Zakres suwaka zapewnia temperatury w granicach −40…60 °C.
+
+Zakładka „Przegląd doby” porównuje scenariusz bieżący z bazowym profilem CSV przy tych samych ustawieniach floty i ograniczeniach. Pokazuje różnice w kosztach, sprawności, produkcji i niedoborze oraz godzinowe stany turbin. Godziny, których temperatura wykracza poza zakres danych treningowych modelu, są wskazane w ostrzeżeniu i oznaczone w tabeli wyników oraz eksporcie CSV.
+
 Przykładowy profil jest **scenariuszem demonstracyjnym**:
 
 - 412,11 PLN/MWh to [średnia ważona cena RDNg z raportu TGE za listopad 2026](https://tge.pl/pub/TGE/files/statystyki/raporty_miesieczne/RAPORT_2026_11.pdf). W przykładzie jest stała przez 24 godziny; nie są to rzeczywiste ceny godzinowe ani cena przeliczona na podstawę LHV. Dlatego kwoty w przykładzie mają charakter poglądowy.
