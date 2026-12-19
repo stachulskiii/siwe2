@@ -17,6 +17,40 @@ from profile_data import default_profile, load_profile
 
 st.set_page_config(page_title="GT Twin | Sprawność i harmonogram", layout="wide")
 COLORS = ("#38bdf8", "#fb923c", "#a855f7", "#14b8a6")
+plt.rcParams.update({
+    "figure.facecolor": "#122638", "axes.facecolor": "#122638",
+    "savefig.facecolor": "#122638", "text.color": "#e8eff8",
+    "axes.labelcolor": "#c6d6e5", "axes.edgecolor": "#526779",
+    "xtick.color": "#bacbd9", "ytick.color": "#bacbd9",
+    "grid.color": "#6e8498", "legend.facecolor": "#173247",
+    "legend.edgecolor": "#40576a",
+})
+
+st.markdown("""
+<style>
+  :root { --ink:#e8eff8; --muted:#a9bbcc; --line:#273d50; --surface:#122638; --accent:#52c9e8; }
+  [data-testid="stAppViewContainer"] { background: radial-gradient(circle at 85% 0%, #17374b 0, #0b1827 42%, #091522 100%); }
+  [data-testid="stHeader"] { background: transparent; }
+  [data-testid="stSidebar"] { background: #102437; border-right: 1px solid var(--line); }
+  [data-testid="stMainBlockContainer"] { max-width: 1540px; padding-top: 2rem; padding-bottom: 4rem; }
+  h1, h2, h3 { letter-spacing: -.025em; color: var(--ink); }
+  h1 { font-size: clamp(2rem, 3vw, 3.2rem) !important; line-height: 1.08 !important; }
+  p, label { line-height: 1.5; }
+  [data-testid="stMetric"] { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1.05rem 1.15rem; min-height: 112px; }
+  [data-testid="stMetricLabel"] { color: var(--muted); font-weight: 600; }
+  [data-testid="stMetricValue"] { color: #f5fbff; font-variant-numeric: tabular-nums; }
+  [data-testid="stExpander"] { background: rgba(18,38,56,.82); border: 1px solid var(--line); border-radius: 14px; }
+  [data-testid="stTabs"] button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  [data-testid="stButton"] button[kind="primary"] { background: #42c8e8; color: #082033; font-weight: 750; border: 0; min-height: 3rem; }
+  [data-testid="stButton"] button[kind="primary"]:hover { background: #7cdef3; }
+  [data-testid="stButton"] button[kind="primary"]:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .eyebrow { color: #73d5e9; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .45rem; }
+  .hero-sub { color: #adc1d2; font-size: 1rem; max-width: 860px; margin: .55rem 0 1.8rem; }
+  .section-note { color: #a9bbcc; font-size: .87rem; margin: -.25rem 0 1rem; }
+  .step { display: inline-block; color: #092133; background: #67d2e8; border-radius: 999px; padding: .16rem .56rem; font-weight: 800; font-size: .73rem; margin-right: .4rem; }
+  @media (max-width: 800px) { [data-testid="stMainBlockContainer"] { padding: 1rem .75rem 3rem; } [data-testid="stMetric"] { min-height: 95px; } }
+</style>
+""", unsafe_allow_html=True)
 
 
 @st.cache_resource(show_spinner="Trenuję trzy moduły na danych turbiny referencyjnej…")
@@ -63,7 +97,7 @@ def plot_curves(fleet, temperature):
         lut = gt._get_curve_lut(temperature, 1.013)
         ax.plot(grid, lut["eta_net_pct"], lw=2.5, color=COLORS[i], label=gt.name)
         if i == 0:
-            ax.plot(grid, lut["eta_reference_pct"], color="black", alpha=.55, ls="--", label="Model referencyjny ML")
+            ax.plot(grid, lut["eta_reference_pct"], color="#e7f2fa", alpha=.7, ls="--", label="Model referencyjny ML")
         invalid = lut["TIT_C"] > gt.tit_max_C
         if invalid.any():
             ax.scatter(grid[invalid], lut["eta_net_pct"][invalid], s=10, color=COLORS[i], marker="x")
@@ -82,7 +116,7 @@ def plot_dispatch(df, fleet):
         values = df[f"T{i+1}_MW"].to_numpy(dtype=float)
         ax.bar(x, values, bottom=bottom, color=COLORS[i], label=gt.name)
         bottom += values
-    ax.plot(x, df["Zapotrz_MW"], "k--", lw=1.6, label="Zapotrzebowanie")
+    ax.plot(x, df["Zapotrz_MW"], color="#e7f2fa", ls="--", lw=1.6, label="Zapotrzebowanie")
     ax.set_ylabel("Moc [MW]")
     ax.legend(ncol=3, fontsize=8)
     ax.grid(alpha=.2)
@@ -122,29 +156,46 @@ def plot_efficiency_map(df, fleet):
     return fig
 
 
-st.title("Sprawność turbin gazowych i harmonogram pracy")
-st.caption("Sprężarka → komora spalania → turbina · model ML turbiny referencyjnej + edytowalne korekty floty")
+st.markdown('<div class="eyebrow">GT TWIN / ANALIZA DOBOWA</div>', unsafe_allow_html=True)
+st.title("Sprawność i harmonogram turbin")
+st.markdown('<div class="hero-sub">Porównaj krzywe czterech jednostek, ustaw profil pracy i sprawdź wynik optymalizacji w jednym widoku.</div>', unsafe_allow_html=True)
 
 with st.sidebar:
-    st.header("Profil dobowy")
-    uploaded = st.file_uploader("CSV: Godzina, Zapotrz_MW, Cena_PLN_MWh, T_amb_C", type="csv")
+    st.markdown("### Konfiguracja analizy")
+    st.caption("1. Wczytaj profil · 2. Ustaw ograniczenia · 3. Dopasuj krzywe w głównym widoku")
+    uploaded = st.file_uploader("Profil godzinowy CSV", type="csv", help="Wymagane kolumny: Godzina, Zapotrz_MW, Cena_PLN_MWh, T_amb_C")
     try:
         profile = load_profile(uploaded) if uploaded else default_profile()
     except Exception as exc:
         st.error(f"Nieprawidłowy profil: {exc}")
         st.stop()
-    st.download_button("Pobierz przykładowy profil", Path(__file__).with_name("profil_dobowy_przyklad.csv").read_bytes(), "profil_dobowy_przyklad.csv", "text/csv")
-    st.caption("Przykład: 412,11 PLN/MWh to średnia RDNg TGE z listopada 2026, bez przeliczenia HHV/LHV. Koszt jest poglądowy. Popyt i temperatura są scenariuszem; temperatura oscyluje wokół wrześniowej normy Okęcia.")
+    st.download_button("Pobierz szablon CSV", Path(__file__).with_name("profil_dobowy_przyklad.csv").read_bytes(), "profil_dobowy_przyklad.csv", "text/csv", width="stretch")
+    st.caption(f"Aktywny profil: **{'własny plik' if uploaded else 'scenariusz przykładowy'}** · {len(profile)} godzin")
+    with st.expander("O danych przykładowych"):
+        st.caption("Cena 412,11 PLN/MWh to średnia RDNg TGE z listopada 2026, bez przeliczenia HHV/LHV. Koszt jest poglądowy. Popyt i temperatura są scenariuszem; temperatura oscyluje wokół wrześniowej normy Okęcia.")
+    st.divider()
+    st.markdown("#### Ograniczenia pracy")
     min_up = st.number_input("Minimalny czas pracy [h]", 1, 12, 4)
     min_down = st.number_input("Minimalny czas postoju [h]", 1, 12, 4)
-    run = st.button("Oblicz harmonogram", type="primary", width="stretch")
 
-st.subheader("Dane wejściowe")
-st.dataframe(profile, width="stretch", hide_index=True)
-st.subheader("Kształt krzywych czterech turbin")
-st.caption("Wartości Δ oznaczają korektę w punktach procentowych względem modelu ML. Dane pomiarowe dotyczą tylko T1; T2–T4 są scenariuszami.")
-table = st.data_editor(default_fleet_table(), num_rows="fixed", width="stretch", hide_index=True,
-                       column_config={"Stan_start": st.column_config.SelectboxColumn(options=["ON", "OFF"])}, key="fleet_editor")
+with st.expander("Profil wejściowy · podgląd 24 h", expanded=False):
+    st.dataframe(profile, width="stretch", hide_index=True)
+
+st.markdown("### Krzywe floty")
+st.markdown('<div class="section-note">Edytuj pięć punktów korekty sprawności każdej turbiny. Δ i offset są podane w punktach procentowych. T1 opiera się na pomiarach; T2–T4 to scenariusze.</div>', unsafe_allow_html=True)
+table = st.data_editor(
+    default_fleet_table(), num_rows="fixed", width="stretch", hide_index=True,
+    column_config={
+        "Nazwa": st.column_config.TextColumn("Jednostka", help="Nazwa pokazywana na wykresach"),
+        "Offset_pp": st.column_config.NumberColumn("Offset [p.p.]", help="Jednolite przesunięcie krzywej sprawności", format="%.1f"),
+        **{f"Δ{mw}_pp": st.column_config.NumberColumn(f"Δ {mw} MW", help=f"Korekta sprawności przy {mw} MW [p.p.]", format="%.1f") for mw in (80, 100, 120, 140, 160)},
+        "TIT_max_C": st.column_config.NumberColumn("TIT max [°C]", help="Maksymalna temperatura przed turbiną"),
+        "Rozruch_PLN": st.column_config.NumberColumn("Rozruch [PLN]"),
+        "Czas_rozruchu_h": st.column_config.NumberColumn("Czas rozruchu [h]"),
+        "Stan_start": st.column_config.SelectboxColumn("Stan 00:00", options=["ON", "OFF"]),
+    }, key="fleet_editor")
+run = st.button("Oblicz harmonogram", type="primary", width="stretch")
+current_inputs = (profile.to_csv(index=False), table.to_csv(index=False), int(min_up), int(min_down))
 
 if run or "calculation" not in st.session_state:
     try:
@@ -157,13 +208,14 @@ if run or "calculation" not in st.session_state:
             )
             result["Godzina"] = profile["Godzina"].astype(str).to_numpy()
             st.session_state["calculation"] = (result, fleet, profile.copy(), train_temp_range, sample_count)
+            st.session_state["calculation_signature"] = current_inputs
     except Exception as exc:
         st.error(f"Obliczenia nie powiodły się: {exc}")
         st.stop()
 
 result, fleet, used_profile, train_temp_range, sample_count = st.session_state["calculation"]
-if not run:
-    st.caption("Po zmianie danych lub parametrów kliknij „Oblicz harmonogram”, aby odświeżyć wyniki.")
+if current_inputs != st.session_state.get("calculation_signature", current_inputs):
+    st.info("Zmieniono parametry wejściowe. Kliknij „Oblicz harmonogram”, aby odświeżyć wyniki poniżej.", icon="ℹ️")
 if used_profile["T_amb_C"].min() < train_temp_range[0] or used_profile["T_amb_C"].max() > train_temp_range[1]:
     st.warning(f"Temperatura scenariusza wychodzi poza zakres treningowy ({train_temp_range[0]:.1f}–{train_temp_range[1]:.1f} °C). Predykcje w tym obszarze są orientacyjne.")
 
@@ -173,28 +225,44 @@ for i in range(len(fleet)):
     eta = result[f"T{i+1}_eta_pct"].to_numpy(dtype=float)
     fuel_energy += np.divide(power, eta / 100, out=np.zeros_like(power), where=eta > 0).sum()
 fleet_eff = 100 * result["Suma_MW"].sum() / fuel_energy if fuel_energy > 0 else 0
+st.markdown("### Wynik optymalizacji")
+st.markdown('<div class="section-note">Podsumowanie dla aktywnego profilu godzinowego. Koszt obejmuje paliwo i rozruchy.</div>', unsafe_allow_html=True)
 k1, k2, k3, k4 = st.columns(4)
 k1.metric("Sprawność floty", f"{fleet_eff:.2f} %")
 k2.metric("Koszt paliwa i rozruchów", f"{result['Koszt_razem_PLN'].sum():,.0f} PLN")
 k3.metric("Energia elektryczna", f"{result['Suma_MW'].sum():,.0f} MWh")
 k4.metric("Niedobór mocy", f"{result['Deficyt_MW'].sum():,.0f} MWh")
 
-st.subheader("Krzywe i punkty pracy")
-temperature = st.slider("Temperatura do porównania krzywych [°C]", -20.0, 40.0, float(np.clip(used_profile["T_amb_C"].mean(), -20, 40)), 0.5)
-fig = plot_curves(fleet, temperature)
-st.pyplot(fig, width="stretch")
-plt.close(fig)
-fig = plot_component_efficiencies(fleet, temperature)
-st.pyplot(fig, width="stretch")
-plt.close(fig)
-fig = plot_dispatch(result, fleet)
-st.pyplot(fig, width="stretch")
-plt.close(fig)
-fig = plot_efficiency_map(result, fleet)
-st.pyplot(fig, width="stretch")
-plt.close(fig)
-
-with st.expander("Wyniki godzinowe i parametry modułów"):
+curves_tab, overview_tab, components_tab, data_tab = st.tabs([
+    "Krzywe sprawności", "Przegląd doby", "Podzespoły", "Dane i eksport"
+])
+with overview_tab:
+    st.markdown("#### Produkcja i sprawność w czasie")
+    st.caption("Kolorowe słupki pokazują moc jednostek; linia przerywana oznacza zapotrzebowanie. Dolny wykres pokazuje sprawność pracujących jednostek.")
+    fig = plot_dispatch(result, fleet)
+    st.pyplot(fig, width="stretch")
+    plt.close(fig)
+    st.markdown("#### Mapa punktów pracy")
+    st.caption("Kolor odpowiada sprawności netto w danej godzinie. Puste pole oznacza jednostkę wyłączoną lub w rozruchu.")
+    fig = plot_efficiency_map(result, fleet)
+    st.pyplot(fig, width="stretch")
+    plt.close(fig)
+with curves_tab:
+    st.markdown("#### Porównanie sprawności netto")
+    st.caption("Linia przerywana to model referencyjny. Znaczniki × pokazują punkty przekraczające limit temperatury przed turbiną (TIT); optymalizator nie powinien ich wybierać.")
+    temperature = st.slider("Temperatura do porównania krzywych [°C]", -20.0, 40.0, float(np.clip(used_profile["T_amb_C"].mean(), -20, 40)), 0.5)
+    fig = plot_curves(fleet, temperature)
+    st.pyplot(fig, width="stretch")
+    plt.close(fig)
+with components_tab:
+    st.markdown("#### Sprawności sprężarki i turbiny")
+    reference_temperature = float(used_profile["T_amb_C"].mean())
+    st.caption(f"Podzespoły turbiny referencyjnej przy średniej temperaturze profilu ({reference_temperature:.1f} °C). Korekty T2–T4 dotyczą sprawności netto floty.")
+    fig = plot_component_efficiencies(fleet, reference_temperature)
+    st.pyplot(fig, width="stretch")
+    plt.close(fig)
+with data_tab:
+    st.markdown("#### Wyniki godzinowe")
     st.dataframe(result, width="stretch", hide_index=True)
     csv = result.to_csv(index=False).encode("utf-8-sig")
     st.download_button("Pobierz wyniki CSV", csv, "wyniki_modelu_modulowego.csv", "text/csv")
