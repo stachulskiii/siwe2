@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optymalizator Turbin Gazowych — DP z Rozruchem i Cyfrowymi Bliźniakami</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #263348;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .brand {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .section-box {
+      background-color: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 6px 8px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    input[type="number"]:focus, select:focus { border-color: var(--accent); }
+
+    input[type="file"] {
+      width: 100%;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background-color: var(--bg-input);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      margin-right: 8px;
+      cursor: pointer;
+      font-size: 0.73rem;
+    }
+
+    .hint { font-size: 0.71rem; color: var(--text-muted); line-height: 1.35; }
+    .file-status { font-size: 0.73rem; color: var(--success); font-weight: 500; }
+
+    .twin-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    .twin-row {
+      background-color: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .twin-header {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .twin-title-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .twin-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .twin-inputs label { font-size: 0.67rem; }
+    .twin-inputs input, .twin-inputs select { padding: 4px 6px; font-size: 0.77rem; }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background-color: var(--accent); color: #0f172a; }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      padding: 7px 11px;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Main */
+    .main {
+      padding: 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .alerts { display: flex; flex-direction: column; gap: 8px; }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      border-left: 4px solid;
+    }
+    .alert-error { background-color: rgba(239, 68, 68, 0.15); border-color: var(--danger); color: #fecaca; }
+    .alert-warning { background-color: rgba(245, 158, 11, 0.15); border-color: var(--warning); color: #fde68a; }
+    .alert-info { background-color: rgba(56, 189, 248, 0.12); border-color: var(--accent); color: #bae6fd; }
+
+    .summary-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .summary-meta h2 { font-size: 0.98rem; margin-bottom: 5px; }
+    .summary-meta p { font-size: 0.8rem; color: var(--text-muted); }
+
+    .status-group { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-ok { background-color: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-warn { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-err { background-color: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    .exec-time { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 1.26rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.73rem; color: var(--text-muted); }
+    .val-pos { color: #4ade80; }
+    .val-neg { color: #f87171; }
+    .val-accent { color: var(--accent); }
+    .val-warn { color: #fbbf24; }
+
+    /* Charts */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+    }
+
+    .chart-card, .table-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card-header h3 { font-size: 0.92rem; font-weight: 600; }
+    .chart-container { position: relative; height: 330px; width: 100%; }
+
+    /* State Map (ON / START / OFF) */
+    .state-map-wrapper {
+      overflow-x: auto;
+    }
+
+    .state-map-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 3px;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+
+    .state-map-table th {
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 4px 2px;
+      font-size: 0.7rem;
+    }
+
+    .state-map-table td.row-label {
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-main);
+      padding-right: 10px;
+      white-space: nowrap;
+    }
+
+    .st-cell {
+      border-radius: 4px;
+      height: 28px;
+      min-width: 28px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .st-on { background-color: #22c55e; color: #052e16; }
+    .st-start { background-color: #f59e0b; color: #451a03; }
+    .st-off { background-color: #334155; color: #94a3b8; }
+
+    .state-legend {
+      display: flex;
+      gap: 18px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+      max-height: 430px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+      text-align: right;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      padding: 9px 10px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table thead th:first-child,
+    table.data-table tbody td:first-child { text-align: left; }
+
+    table.data-table tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      white-space: nowrap;
+    }
+
+    table.data-table tbody tr:hover { background-color: rgba(56, 189, 248, 0.08); }
+    .row-deficit { background-color: rgba(239, 68, 68, 0.14); }
+    .cell-off { color: #64748b; }
+    .cell-start { color: #fbbf24; font-weight: 700; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .summary-card { grid-template-columns: 1fr; }
+      .status-group { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- PANEL BOCZNY -->
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>GT Twin Dispatch Optimizer</h1>
+        <p>Programowanie Dynamiczne (DP) + Cyfrowe Bliźniaki</p>
+      </div>
+
+      <!-- 1. IMPORT CSV -->
+      <div class="section-box">
+        <div class="section-title">1. Import danych (CSV)</div>
+
+        <div class="field">
+          <label for="priceFile">Ceny gazu / energii [PLN/MWh]</label>
+          <input type="file" id="priceFile" accept=".csv" />
+          <div id="priceStatus" class="file-status">Dane domyślne (24 h z notatnika)</div>
+        </div>
+
+        <div class="field">
+          <label for="demandFile">Zapotrzebowanie na moc [MW]</label>
+          <input type="file" id="demandFile" accept=".csv" />
+          <div id="demandStatus" class="file-status">Dane domyślne (24 h)</div>
+        </div>
+
+        <p class="hint">
+          Format CSV: separator <code>,</code> lub <code>;</code>, opcjonalny nagłówek
+          (<code>Data,Cena_PLN_MWh</code> oraz <code>Data,Zapotrzebowanie_MW</code>) lub 1 kolumna liczbowa.
+        </p>
+
+        <button type="button" id="resetDataBtn" class="btn btn-secondary">
+          Przywróć domyślny profil 24 h
+        </button>
+      </div>
+
+      <!-- 2. PARAMETRY GLOBALNE I SOLVERA -->
+      <div class="section-box">
+        <div class="section-title">2. Parametry floty i solvera</div>
+
+        <div class="field">
+          <label for="solverMode">Algorytm optymalizacji</label>
+          <select id="solverMode">
+            <option value="dp" selected>Programowanie Dynamiczne (rozruch + min. czas pracy/postoju)</option>
+            <option value="minlp">MINLP godzinowy (bez ograniczeń czasowych i rozruchu)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="pMin">Min. techniczne P<sub>min</sub> [MW]</label>
+            <input type="number" id="pMin" value="80" min="1" step="1" />
+          </div>
+          <div class="field">
+            <label for="pMax">Moc max. P<sub>max</sub> [MW]</label>
+            <input type="number" id="pMax" value="160" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="numTurbines">Liczba turbin N</label>
+            <input type="number" id="numTurbines" value="4" min="1" max="6" step="1" />
+          </div>
+          <div class="field">
+            <label for="baseEff">Sprawność bazowa [%]</label>
+            <input type="number" id="baseEff" value="35.5" min="10" max="58" step="0.1" />
+          </div>
+        </div>
+
+        <div id="dpParamsBox" class="field-row" style="padding-top:4px; border-top:1px dashed var(--border);">
+          <div class="field">
+            <label for="minUpTime">Min. czas pracy T<sub>on</sub> [h]</label>
+            <input type="number" id="minUpTime" value="4" min="1" max="12" step="1" />
+          </div>
+          <div class="field">
+            <label for="minDownTime">Min. czas postoju T<sub>off</sub> [h]</label>
+            <input type="number" id="minDownTime" value="4" min="1" max="12" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. KONFIGURACJA KAŻDEJ TURBINY OSOBNO -->
+      <div class="section-box">
+        <div class="section-title">3. Parametry indywidualne turbin</div>
+        <p class="hint">
+          Dla każdej turbiny: krzywa sprawności (<code>P_opt</code>, <code>Offset</code>, <code>Kara k</code>)
+          oraz <strong>koszt rozruchu [PLN]</strong>, <strong>czas rozruchu [h]</strong> i <strong>stan przed 00:00</strong>.
+        </p>
+        <div id="twinsContainer" class="twin-grid"></div>
+      </div>
+
+      <button type="button" id="runOptBtn" class="btn btn-primary">
+        Przelicz optymalizację
+      </button>
+    </aside>
+
+    <!-- GŁÓWNY OBSZAR ROBOCZY -->
+    <main class="main">
+      <div id="alertsContainer" class="alerts"></div>
+
+      <!-- PODSUMOWANIE -->
+      <section class="summary-card">
+        <div class="summary-meta">
+          <h2 id="summaryTitle">Programowanie Dynamiczne — Harmonogram pracy turbin</h2>
+          <p id="summaryDesc"></p>
+        </div>
+        <div class="status-group">
+          <span id="statusBadge" class="badge badge-ok">Optymalne</span>
+          <span id="execTime" class="exec-time">Czas obliczeń: 0.00 ms</span>
+        </div>
+      </section>
+
+      <!-- KARTY KPI -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Koszt całkowity (24h)</span>
+          <span class="kpi-value val-accent" id="kpiTotalCost">0 PLN</span>
+          <span class="kpi-sub" id="kpiCostBreakdown">Paliwo: 0 | Rozruchy: 0 PLN</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Łączna produkcja energii</span>
+          <span class="kpi-value" id="kpiEnergy">0 MWh</span>
+          <span class="kpi-sub" id="kpiDemandSub">Zapotrzebowanie: 0 MWh</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Koszt rozruchów</span>
+          <span class="kpi-value val-warn" id="kpiStartupCost">0 PLN</span>
+          <span class="kpi-sub" id="kpiStartupsSub">Rozruchy: 0 | Odstawienia: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Śr. obciążenie aktywnych</span>
+          <span class="kpi-value" id="kpiLoadFactor">0%</span>
+          <span class="kpi-sub" id="kpiActiveSub">Śr. aktywnych turbin: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Śr. sprawność floty</span>
+          <span class="kpi-value val-pos" id="kpiAvgEff">0%</span>
+          <span class="kpi-sub" id="kpiFuelPowerSub">Energia w paliwie: 0 MWh</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Deficyt mocy</span>
+          <span class="kpi-value" id="kpiDeficit">0 MWh</span>
+          <span class="kpi-sub" id="kpiDeficitSub">Godziny z deficytem: 0</span>
+        </div>
+      </section>
+
+      <!-- WYKRESY -->
+      <section class="charts-row">
+        <div class="chart-card">
+          <div class="card-header">
+            <h3>Dobowy rozdział obciążeń na tle zapotrzebowania i cen gazu</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="dispatchChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="card-header">
+            <h3>Krzywe sprawności cyfrowych bliźniaków η(P)</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="effChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAPA STANÓW (ON / START / OFF) -->
+      <section class="chart-card">
+        <div class="card-header">
+          <h3>Harmonogram stanów pracy turbin (ON / START / OFF)</h3>
+        </div>
+        <div class="state-map-wrapper">
+          <table class="state-map-table" id="stateMapTable"></table>
+        </div>
+        <div class="state-legend">
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#22c55e;"></span>
+            <span><strong>ON</strong> — praca z generacją mocy</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#f59e0b;"></span>
+            <span><strong>S (START)</strong> — rozruch (0 MW, naliczany koszt rozruchu)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#334155;"></span>
+            <span><strong>OFF</strong> — postój</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABELA WYNIKÓW -->
+      <section class="table-card">
+        <div class="card-header">
+          <h3>Szczegółowy harmonogram pracy dla każdego kroku czasowego</h3>
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">
+            Eksportuj wyniki do CSV
+          </button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DANE STARTOWE (ZGODNE Z NOTATNIKIEM: ceny_gazu.csv + profil 24h)
+    // =========================================================================
+    const DEFAULT_LABELS = Array.from({ length: 24 }, (_, h) =>
+      `${String(h).padStart(2, '0')}:00`
+    );
+
+    const DEFAULT_PRICES = Array.from({ length: 24 }, (_, i) =>
+      Number((180 + 30 * Math.sin((2 * Math.PI * i) / 23)).toFixed(2))
+    );
+
+    // Profil zapotrzebowania [MW] dla 4 turbin (80–160 MW, stan pocz. T1,T2=ON -> 160–320 MW w godz. 00:00)
+    const DEFAULT_DEMAND = [
+      220, 195, 180, 175, 190, 240,
+      310, 390, 460, 510, 535, 520,
+      490, 470, 480, 515, 560, 595,
+      610, 580, 520, 430, 340, 265
+    ];
+
+    // Domyślne definicje 4 cyfrowych bliźniaków (w tym koszt rozruchu, czas rozruchu i stan początkowy)
+    const DEFAULT_TWINS = [
+      { name: 'T1 (Szczyt @ 155 MW)', pOpt: 155, offset: 0.0, penalty: 0.004, startupCost: 25000, startupTime: 1, initState: 'ON' },
+      { name: 'T2 (Szczyt @ 140 MW)', pOpt: 140, offset: 0.8, penalty: 0.006, startupCost: 25000, startupTime: 1, initState: 'ON' },
+      { name: 'T3 (Wyeksploatowana @ 130 MW)', pOpt: 130, offset: -1.5, penalty: 0.008, startupCost: 25000, startupTime: 1, initState: 'OFF' },
+      { name: 'T4 (Płaska @ 150 MW)', pOpt: 150, offset: -0.5, penalty: 0.002, startupCost: 25000, startupTime: 1, initState: 'OFF' }
+    ];
+
+    const TURBINE_COLORS = [
+      '#38bdf8', '#fb923c', '#a855f7', '#14b8a6', '#22c55e', '#ec4899'
+    ];
+
+    let currentPriceData = { labels: [...DEFAULT_LABELS], values: [...DEFAULT_PRICES], isCustom: false };
+    let currentDemandData = { labels: [...DEFAULT_LABELS], values: [...DEFAULT_DEMAND], isCustom: false };
+    let lastResult = null;
+    let dispatchChart = null;
+    let effChart = null;
+
+    // =========================================================================
+    // 2. MODEL SPRAWNOŚCI CYFROWYCH BLIŹNIAKÓW (VirtualTurbine)
+    // =========================================================================
+    function baseEfficiencyPct(powerMW, baseEff, pMin, pMax) {
+      const pRef = Math.max(pMin + 1, pMax - 10);
+      const norm = (powerMW - pRef) / Math.max(1, pMax - pMin);
+      return baseEff - 1.8 * norm * norm + 0.6 * norm;
+    }
+
+    function turbineEfficiencyPct(powerMW, twin, baseEff, pMin, pMax) {
+      if (powerMW <= 0) return 0;
+      const base = baseEfficiencyPct(powerMW, baseEff, pMin, pMax);
+      const eff = base + twin.offset - twin.penalty * Math.pow(powerMW - twin.pOpt, 2);
+      return Math.max(5.0, Math.min(60.0, eff));
+    }
+
+    function turbineHourlyCost(powerMW, gasPrice, twin, baseEff, pMin, pMax) {
+      if (powerMW <= 0) return 0;
+      const effDec = turbineEfficiencyPct(powerMW, twin, baseEff, pMin, pMax) / 100.0;
+      return (powerMW / effDec) * gasPrice;
+    }
+
+    // =========================================================================
+    // 3. ETAP 1: SOLVER CIĄGŁY (ROZDZIAŁ EKONOMICZNY ED — ODPOWIEDNIK COBYLA)
+    // =========================================================================
+    function optimizeActiveTurbines(demand, gasPrice, activeTwins, pMin, pMax, baseEff) {
+      const k = activeTwins.length;
+      if (k === 0) return { powers: [], cost: Infinity };
+      if (k === 1) {
+        const p = Math.max(pMin, Math.min(pMax, demand));
+        return {
+          powers: [p],
+          cost: turbineHourlyCost(p, gasPrice, activeTwins[0], baseEff, pMin, pMax)
+        };
+      }
+
+      const powers = Array(k).fill(Math.max(pMin, Math.min(pMax, demand / k)));
+      let diff = demand - powers.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < k && Math.abs(diff) > 1e-9; i++) {
+        const add = diff > 0 ? Math.min(diff, pMax - powers[i]) : Math.max(diff, pMin - powers[i]);
+        powers[i] += add;
+        diff -= add;
+      }
+
+      const PHI = (Math.sqrt(5) - 1) / 2;
+      for (let sweep = 0; sweep < 18; sweep++) {
+        let maxChange = 0;
+        for (let i = 0; i < k; i++) {
+          for (let j = i + 1; j < k; j++) {
+            const sumPair = powers[i] + powers[j];
+            const lo = Math.max(pMin, sumPair - pMax);
+            const hi = Math.min(pMax, sumPair - pMin);
+            if (hi - lo < 1e-5) continue;
+
+            const evalPair = pi => {
+              const pj = sumPair - pi;
+              return (
+                turbineHourlyCost(pi, gasPrice, activeTwins[i], baseEff, pMin, pMax) +
+                turbineHourlyCost(pj, gasPrice, activeTwins[j], baseEff, pMin, pMax)
+              );
+            };
+
+            let a = lo, b = hi;
+            let c = b - PHI * (b - a);
+            let d = a + PHI * (b - a);
+            let fc = evalPair(c), fd = evalPair(d);
+
+            for (let iter = 0; iter < 24; iter++) {
+              if (fc < fd) {
+                b = d; d = c; fd = fc;
+                c = b - PHI * (b - a); fc = evalPair(c);
+              } else {
+                a = c; c = d; fc = fd;
+                d = a + PHI * (b - a); fd = evalPair(d);
+              }
+            }
+
+            const bestPi = (a + b) / 2;
+            const change = Math.abs(bestPi - powers[i]);
+            if (change > maxChange) maxChange = change;
+            powers[i] = bestPi;
+            powers[j] = sumPair - bestPi;
+          }
+        }
+        if (maxChange < 1e-4) break;
+      }
+
+      let totalCost = 0;
+      for (let i = 0; i < k; i++) {
+        totalCost += turbineHourlyCost(powers[i], gasPrice, activeTwins[i], baseEff, pMin, pMax);
+      }
+      return { powers, cost: totalCost };
+    }
+
+    function evaluateMaskForHour(mask, demand, gasPrice, twins, pMin, pMax, baseEff) {
+      const N = twins.length;
+      const activeIdx = [];
+      for (let i = 0; i < N; i++) {
+        if ((mask >> i) & 1) activeIdx.push(i);
+      }
+      const k = activeIdx.length;
+      const fullPowers = Array(N).fill(0);
+
+      if (k === 0) {
+        return {
+          feasible: demand <= 1e-6,
+          powers: fullPowers,
+          fuelCost: 0,
+          deficit: Math.max(0, demand),
+          surplus: 0
+        };
+      }
+
+      const minCap = k * pMin;
+      const maxCap = k * pMax;
+      const activeTwins = activeIdx.map(i => twins[i]);
+
+      if (demand >= minCap && demand <= maxCap) {
+        const res = optimizeActiveTurbines(demand, gasPrice, activeTwins, pMin, pMax, baseEff);
+        activeIdx.forEach((tIdx, pos) => { fullPowers[tIdx] = res.powers[pos]; });
+        return { feasible: true, powers: fullPowers, fuelCost: res.cost, deficit: 0, surplus: 0 };
+      } else if (demand > maxCap) {
+        let cost = 0;
+        activeIdx.forEach(tIdx => {
+          fullPowers[tIdx] = pMax;
+          cost += turbineHourlyCost(pMax, gasPrice, twins[tIdx], baseEff, pMin, pMax);
+        });
+        return { feasible: false, powers: fullPowers, fuelCost: cost, deficit: demand - maxCap, surplus: 0 };
+      } else {
+        let cost = 0;
+        activeIdx.forEach(tIdx => {
+          fullPowers[tIdx] = pMin;
+          cost += turbineHourlyCost(pMin, gasPrice, twins[tIdx], baseEff, pMin, pMax);
+        });
+        return { feasible: false, powers: fullPowers, fuelCost: cost, deficit: 0, surplus: minCap - demand };
+      }
+    }
+
+    // =========================================================================
+    // 4. ETAP 2: PROGRAMOWANIE DYNAMICZNE (INDYWIDUALNY ROZRUCH + MIN ON/OFF)
+    // =========================================================================
+    /**
+     * Kodowanie stanu pojedynczej turbiny i:
+     *   s < 0        -> OFF (wyłączona przez |s| godzin, do -minDownTime)
+     *   s >= 1000    -> START (rozruch: krok (s - 1000) z startupTime; generuje 0 MW)
+     *   1 <= s <1000 -> ON (pracuje od s godzin, do +minUpTime)
+     */
+    function allowedTransitionsForTurbine(state, twin, minUpTime, minDownTime) {
+      const sTime = Math.max(0, Math.round(twin.startupTime));
+      const sCost = Math.max(0, twin.startupCost);
+
+      if (state < 0) {
+        // Turbina wyłączona
+        if (state > -minDownTime) {
+          return [{ next: state - 1, cost: 0 }];
+        } else {
+          // Może zostać wyłączona LUB rozpocząć rozruch
+          const startNext = sTime === 0 ? 1 : 1001;
+          return [
+            { next: -minDownTime, cost: 0 },
+            { next: startNext, cost: sCost }
+          ];
+        }
+      } else if (state >= 1000) {
+        // W trakcie rozruchu
+        const step = state - 1000;
+        if (step < sTime) {
+          return [{ next: state + 1, cost: 0 }];
+        } else {
+          // Koniec rozruchu -> obowiązkowe wejście w pracę (1. godzina ON)
+          return [{ next: 1, cost: 0 }];
+        }
+      } else {
+        // Turbina włączona (1 <= state < 1000)
+        if (state < minUpTime) {
+          return [{ next: state + 1, cost: 0 }];
+        } else {
+          return [
+            { next: minUpTime, cost: 0 },
+            { next: -1, cost: 0 }
+          ];
+        }
+      }
+    }
+
+    function cartesianProduct(arrays) {
+      let results = [[]];
+      for (const arr of arrays) {
+        const next = [];
+        for (const prefix of results) {
+          for (const item of arr) {
+            next.push([...prefix, item]);
+          }
+        }
+        results = next;
+      }
+      return results;
+    }
+
+    function runOptimization(prices, demands, labels, params) {
+      const t0 = performance.now();
+      const T = Math.min(prices.length, demands.length);
+      const { solverMode, pMin, pMax, numTurbines, baseEff, minUpTime, minDownTime, twins } = params;
+      const totalMasks = 1 << numTurbines;
+      const DEFICIT_PENALTY = 1e7;
+      const SURPLUS_PENALTY = 1e6;
+
+      // ETAP 1: Prekalkulacja ED (cache_ed)
+      const cacheED = Array.from({ length: T }, (_, t) => {
+        const d = Math.max(0, demands[t]);
+        const pr = prices[t];
+        const arr = new Array(totalMasks);
+        for (let m = 0; m < totalMasks; m++) {
+          arr[m] = evaluateMaskForHour(m, d, pr, twins, pMin, pMax, baseEff);
+        }
+        return arr;
+      });
+      const edTimeMs = performance.now() - t0;
+
+      // ETAP 2: Rozwiązanie trajektorii stanów
+      const t1 = performance.now();
+      const statePath = Array.from({ length: T }, () => Array(numTurbines).fill(-minDownTime));
+      const startupCostsPerHour = Array(T).fill(0);
+
+      if (solverMode === 'minlp') {
+        // Niezależna optymalizacja godzinowa (bez DP i rozruchu)
+        for (let t = 0; t < T; t++) {
+          let bestMask = 0;
+          let bestScore = Infinity;
+          for (let m = 0; m < totalMasks; m++) {
+            const ev = cacheED[t][m];
+            const score = ev.fuelCost + ev.deficit * DEFICIT_PENALTY + ev.surplus * SURPLUS_PENALTY;
+            if (score < bestScore) {
+              bestScore = score;
+              bestMask = m;
+            }
+          }
+          for (let i = 0; i < numTurbines; i++) {
+            statePath[t][i] = ((bestMask >> i) & 1) ? 1 : -1;
+          }
+        }
+      } else {
+        // Programowanie Dynamiczne (graf stanów z rozruchem)
+        const initVec = twins.map(tw => (tw.initState === 'ON' ? minUpTime : -minDownTime));
+        const encode = arr => arr.join(',');
+        const decode = str => str.split(',').map(Number);
+
+        let dp = new Map();
+        dp.set(encode(initVec), { cost: 0, prevKey: null, startupCostH: 0 });
+        const history = [];
+        const MAX_BEAM = 4000;
+
+        for (let h = 0; h < T; h++) {
+          let nextDp = new Map();
+          const edHour = cacheED[h];
+
+          for (const [prevKey, prevVal] of dp.entries()) {
+            const prevVec = decode(prevKey);
+            const perTurbineOpts = prevVec.map((st, idx) =>
+              allowedTransitionsForTurbine(st, twins[idx], minUpTime, minDownTime)
+            );
+
+            const combos = cartesianProduct(perTurbineOpts);
+            for (const combo of combos) {
+              const nextVec = new Array(numTurbines);
+              let startupCostH = 0;
+              let mask = 0;
+
+              for (let i = 0; i < numTurbines; i++) {
+                const ns = combo[i].next;
+                nextVec[i] = ns;
+                startupCostH += combo[i].cost;
+                // Faktycznie generuje moc tylko gdy ON (1 <= ns < 1000)
+                if (ns > 0 && ns < 1000) {
+                  mask |= (1 << i);
+                }
+              }
+
+              const ev = edHour[mask];
+              const stepPenalty = ev.deficit * DEFICIT_PENALTY + ev.surplus * SURPLUS_PENALTY;
+              const totalCost = prevVal.cost + startupCostH + ev.fuelCost + stepPenalty;
+              const nextKey = encode(nextVec);
+
+              const existing = nextDp.get(nextKey);
+              if (!existing || totalCost < existing.cost) {
+                nextDp.set(nextKey, { cost: totalCost, prevKey, startupCostH });
+              }
+            }
+          }
+
+          if (nextDp.size > MAX_BEAM) {
+            const pruned = [...nextDp.entries()].sort((a, b) => a[1].cost - b[1].cost).slice(0, MAX_BEAM);
+            nextDp = new Map(pruned);
+          }
+
+          dp = nextDp;
+          history.push(dp);
+        }
+
+        // Backtracking
+        let bestKey = null;
+        let bestCost = Infinity;
+        for (const [k, v] of dp.entries()) {
+          if (v.cost < bestCost) {
+            bestCost = v.cost;
+            bestKey = k;
+          }
+        }
+
+        let curKey = bestKey;
+        for (let h = T - 1; h >= 0; h--) {
+          statePath[h] = decode(curKey);
+          const rec = history[h].get(curKey);
+          startupCostsPerHour[h] = rec.startupCostH;
+          curKey = rec.prevKey;
+        }
+      }
+
+      const dpTimeMs = performance.now() - t1;
+
+      // Zestawienie wyników końcowych i KPI
+      const rows = [];
+      let totalFuelCost = 0;
+      let totalStartupCost = 0;
+      let totalEnergy = 0;
+      let totalDemand = 0;
+      let totalFuelEnergy = 0;
+      let totalDeficit = 0;
+      let deficitHours = 0;
+      let surplusHours = 0;
+      let totalStartups = 0;
+      let totalShutdowns = 0;
+      let sumActiveUnits = 0;
+      let sumLoadRatio = 0;
+      let activeUnitHours = 0;
+
+      for (let t = 0; t < T; t++) {
+        const stVec = statePath[t];
+        const prevVec = t === 0
+          ? twins.map(tw => (tw.initState === 'ON' ? minUpTime : -minDownTime))
+          : statePath[t - 1];
+
+        let mask = 0;
+        let activeCount = 0;
+        const statuses = [];
+
+        for (let i = 0; i < numTurbines; i++) {
+          const s = stVec[i];
+          const ps = prevVec[i];
+          if (s > 0 && s < 1000) {
+            mask |= (1 << i);
+            activeCount++;
+            statuses.push('ON');
+          } else if (s >= 1000) {
+            statuses.push('START');
+          } else {
+            statuses.push('OFF');
+          }
+
+          // Liczenie rozpoczętych rozruchów i odstawień
+          if (solverMode === 'dp') {
+            if ((s === 1001) || (twins[i].startupTime === 0 && s === 1 && ps < 0)) {
+              totalStartups++;
+            }
+            if (s === -1 && ps > 0 && ps < 1000) {
+              totalShutdowns++;
+            }
+          } else if (t > 0) {
+            if (s > 0 && ps < 0) totalStartups++;
+            if (s < 0 && ps > 0) totalShutdowns++;
+          }
+        }
+
+        const ev = cacheED[t][mask];
+        const demand = Math.max(0, demands[t]);
+        const price = prices[t];
+
+        let fuelEnergyStep = 0;
+        for (let i = 0; i < numTurbines; i++) {
+          const p = ev.powers[i];
+          if (p > 0) {
+            const effDec = turbineEfficiencyPct(p, twins[i], baseEff, pMin, pMax) / 100.0;
+            fuelEnergyStep += p / effDec;
+            sumLoadRatio += p / pMax;
+            activeUnitHours++;
+          }
+        }
+
+        const pSum = ev.powers.reduce((a, b) => a + b, 0);
+        const stepStartupCost = startupCostsPerHour[t];
+        const stepTotalCost = ev.fuelCost + stepStartupCost;
+        const stepAvgEff = fuelEnergyStep > 0 ? (pSum / fuelEnergyStep) * 100 : 0;
+
+        totalFuelCost += ev.fuelCost;
+        totalStartupCost += stepStartupCost;
+        totalEnergy += pSum;
+        totalDemand += demand;
+        totalFuelEnergy += fuelEnergyStep;
+        totalDeficit += ev.deficit;
+        if (ev.deficit > 1e-5) deficitHours++;
+        if (ev.surplus > 1e-5) surplusHours++;
+        sumActiveUnits += activeCount;
+
+        rows.push({
+          label: labels[t] || `t=${t + 1}`,
+          price,
+          demand,
+          activeUnits: activeCount,
+          powers: ev.powers,
+          statuses,
+          totalPower: pSum,
+          deficit: ev.deficit,
+          surplus: ev.surplus,
+          avgEffPct: stepAvgEff,
+          fuelCost: ev.fuelCost,
+          startupCost: stepStartupCost,
+          totalCost: stepTotalCost
+        });
+      }
+
+      return {
+        T,
+        params,
+        rows,
+        kpi: {
+          totalFuelCost,
+          totalStartupCost,
+          totalCost: totalFuelCost + totalStartupCost,
+          totalEnergy,
+          totalDemand,
+          totalFuelEnergy,
+          avgEffPct: totalFuelEnergy > 0 ? (totalEnergy / totalFuelEnergy) * 100 : 0,
+          avgLoadFactorPct: activeUnitHours > 0 ? (sumLoadRatio / activeUnitHours) * 100 : 0,
+          avgActiveUnits: T > 0 ? sumActiveUnits / T : 0,
+          totalStartups,
+          totalShutdowns,
+          totalDeficit,
+          deficitHours,
+          surplusHours
+        },
+        edTimeMs,
+        dpTimeMs
+      };
+    }
+
+    // =========================================================================
+    // 5. ODPORNY PARSER CSV
+    // =========================================================================
+    function parseNum(raw, sep) {
+      if (raw === undefined || raw === null) return NaN;
+      let s = String(raw).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
+      if (sep === ';' || (s.includes(',') && !s.includes('.'))) {
+        s = s.replace(',', '.');
+      }
+      return s === '' ? NaN : Number(s);
+    }
+
+    function parseCsv(text, datasetName) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) throw new Error(`Plik "${datasetName}" jest pusty.`);
+
+      const sample = lines.slice(0, Math.min(5, lines.length)).join('\n');
+      const sc = (sample.match(/;/g) || []).length;
+      const cm = (sample.match(/,/g) || []).length;
+      const tb = (sample.match(/\t/g) || []).length;
+      let sep = ',';
+      if (sc >= cm && sc >= tb && sc > 0) sep = ';';
+      else if (tb > cm && tb > sc) sep = '\t';
+
+      const splitRow = r => r.split(sep).map(c => c.trim().replace(/^["']|["']$/g, ''));
+      const firstCols = splitRow(lines[0]);
+      const hasHeader = firstCols.every(tok => Number.isNaN(parseNum(tok, sep)));
+      const start = hasHeader ? 1 : 0;
+
+      if (lines.length <= start) {
+        throw new Error(`Plik "${datasetName}" zawiera tylko nagłówek bez danych.`);
+      }
+
+      const labels = [];
+      const values = [];
+
+      for (let i = start; i < lines.length; i++) {
+        const cols = splitRow(lines[i]);
+        let lbl = `t=${i - start + 1}`;
+        let val = NaN;
+
+        if (cols.length === 1) {
+          val = parseNum(cols[0], sep);
+        } else {
+          lbl = cols[0] || lbl;
+          const timeMatch = lbl.match(/(\d{2}:\d{2})/);
+          if (timeMatch && lbl.length > 8) lbl = timeMatch[1];
+
+          for (let c = 1; c < cols.length; c++) {
+            const cand = parseNum(cols[c], sep);
+            if (!Number.isNaN(cand)) { val = cand; break; }
+          }
+          if (Number.isNaN(val)) {
+            val = parseNum(cols[0], sep);
+            lbl = `t=${i - start + 1}`;
+          }
+        }
+
+        if (Number.isNaN(val) || !Number.isFinite(val)) {
+          throw new Error(`Błąd parsowania liczby w pliku "${datasetName}" (wiersz ${i + 1}): "${lines[i]}"`);
+        }
+        labels.push(lbl);
+        values.push(val);
+      }
+
+      return { labels, values, sep };
+    }
+
+    // =========================================================================
+    // 6. PANEL KONFIGURACJI TURBIN I RENDEROWANIE WYNIKÓW
+    // =========================================================================
+    function buildTwinsUI(count) {
+      const container = document.getElementById('twinsContainer');
+      const existing = [];
+      container.querySelectorAll('.twin-row').forEach(row => {
+        existing.push({
+          pOpt: parseFloat(row.querySelector('.twin-popt').value),
+          offset: parseFloat(row.querySelector('.twin-offset').value),
+          penalty: parseFloat(row.querySelector('.twin-penalty').value),
+          startupCost: parseFloat(row.querySelector('.twin-scost').value),
+          startupTime: parseInt(row.querySelector('.twin-stime').value, 10),
+          initState: row.querySelector('.twin-init').value
+        });
+      });
+
+      container.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const def = DEFAULT_TWINS[i] || {
+          name: `T${i + 1} (Dodatkowa)`,
+          pOpt: 145,
+          offset: -0.3 * (i - 3),
+          penalty: 0.004,
+          startupCost: 25000,
+          startupTime: 1,
+          initState: 'OFF'
+        };
+        const v = existing[i] || def;
+        const color = TURBINE_COLORS[i % TURBINE_COLORS.length];
+
+        const div = document.createElement('div');
+        div.className = 'twin-row';
+        div.innerHTML = `
+          <div class="twin-header">
+            <div class="twin-title-left">
+              <span class="color-dot" style="background:${color}"></span>
+              <span>${def.name}</span>
+            </div>
+          </div>
+          <div class="twin-inputs">
+            <div class="field">
+              <label>P<sub>opt</sub> [MW]</label>
+              <input type="number" class="twin-popt" value="${v.pOpt}" step="1" />
+            </div>
+            <div class="field">
+              <label>Offset [p.p.]</label>
+              <input type="number" class="twin-offset" value="${v.offset}" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Kara k</label>
+              <input type="number" class="twin-penalty" value="${v.penalty}" min="0" step="0.001" />
+            </div>
+          </div>
+          <div class="twin-inputs">
+            <div class="field">
+              <label>Koszt rozr. [PLN]</label>
+              <input type="number" class="twin-scost" value="${v.startupCost}" min="0" step="500" />
+            </div>
+            <div class="field">
+              <label>Czas rozr. [h]</label>
+              <input type="number" class="twin-stime" value="${v.startupTime}" min="0" max="6" step="1" />
+            </div>
+            <div class="field">
+              <label>Stan 00:00</label>
+              <select class="twin-init">
+                <option value="ON" ${v.initState === 'ON' ? 'selected' : ''}>ON</option>
+                <option value="OFF" ${v.initState === 'OFF' ? 'selected' : ''}>OFF</option>
+              </select>
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    function readParams() {
+      const solverMode = document.getElementById('solverMode').value;
+      const pMin = parseFloat(document.getElementById('pMin').value);
+      const pMax = parseFloat(document.getElementById('pMax').value);
+      const numTurbines = parseInt(document.getElementById('numTurbines').value, 10);
+      const baseEff = parseFloat(document.getElementById('baseEff').value);
+      const minUpTime = parseInt(document.getElementById('minUpTime').value, 10);
+      const minDownTime = parseInt(document.getElementById('minDownTime').value, 10);
+
+      const twins = [];
+      document.querySelectorAll('#twinsContainer .twin-row').forEach((row, idx) => {
+        const defName = (DEFAULT_TWINS[idx] && DEFAULT_TWINS[idx].name) || `T${idx + 1}`;
+        twins.push({
+          name: defName,
+          shortName: `T${idx + 1}`,
+          pOpt: parseFloat(row.querySelector('.twin-popt').value),
+          offset: parseFloat(row.querySelector('.twin-offset').value),
+          penalty: parseFloat(row.querySelector('.twin-penalty').value),
+          startupCost: parseFloat(row.querySelector('.twin-scost').value),
+          startupTime: parseInt(row.querySelector('.twin-stime').value, 10),
+          initState: row.querySelector('.twin-init').value
+        });
+      });
+
+      const errors = [];
+      if (Number.isNaN(pMin) || pMin <= 0) errors.push('Minimum techniczne P_min musi być > 0 MW.');
+      if (Number.isNaN(pMax) || pMax <= pMin) errors.push('Moc maksymalna P_max musi być większa od P_min.');
+      if (Number.isNaN(numTurbines) || numTurbines < 1 || numTurbines > 6) {
+        errors.push('Liczba turbin N musi wynosić od 1 do 6.');
+      }
+      if (Number.isNaN(baseEff) || baseEff < 5 || baseEff > 60) {
+        errors.push('Sprawność bazowa musi mieścić się w przedziale 5–60%.');
+      }
+      twins.forEach((tw, i) => {
+        if (Number.isNaN(tw.startupCost) || tw.startupCost < 0) errors.push(`Koszt rozruchu dla T${i + 1} musi być nieujemny.`);
+        if (Number.isNaN(tw.startupTime) || tw.startupTime < 0 || tw.startupTime > 6) errors.push(`Czas rozruchu dla T${i + 1} musi być w przedziale 0–6 h.`);
+      });
+
+      return {
+        params: { solverMode, pMin, pMax, numTurbines, baseEff, minUpTime, minDownTime, twins },
+        errors
+      };
+    }
+
+    function fmt(val, dec = 1) {
+      return Number(val).toLocaleString('pl-PL', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function renderAlerts(list) {
+      const box = document.getElementById('alertsContainer');
+      box.innerHTML = '';
+      list.forEach(a => {
+        const el = document.createElement('div');
+        el.className = `alert alert-${a.type}`;
+        el.textContent = a.message;
+        box.appendChild(el);
+      });
+    }
+
+    function renderSummaryAndKpi(res) {
+      const { params, kpi, edTimeMs, dpTimeMs, T } = res;
+      const isDP = params.solverMode === 'dp';
+
+      document.getElementById('summaryTitle').textContent = isDP
+        ? 'Programowanie Dynamiczne (DP) — Minimalizacja kosztów paliwa i indywidualnych rozruchów'
+        : 'Optymalizacja MINLP godzinowa — Minimalizacja kosztów paliwa (bez rozruchów)';
+
+      document.getElementById('summaryDesc').textContent =
+        `Horyzont: ${T} h | Flota: ${params.numTurbines} turbin [${params.pMin}–${params.pMax} MW], moc dyspozycyjna: ${params.numTurbines * params.pMax} MW` +
+        (isDP ? ` | Ograniczenia DP: min. praca ${params.minUpTime} h, min. postój ${params.minDownTime} h, indywidualne czasy i koszty rozruchu.` : ' | Brak ograniczeń międzygodzinowych.');
+
+      const badge = document.getElementById('statusBadge');
+      if (kpi.deficitHours > 0) {
+        badge.className = 'badge badge-err';
+        badge.textContent = `Deficyt mocy (${kpi.deficitHours} h)`;
+      } else if (kpi.surplusHours > 0) {
+        badge.className = 'badge badge-warn';
+        badge.textContent = 'Optymalne (nadprodukcja P_min)';
+      } else {
+        badge.className = 'badge badge-ok';
+        badge.textContent = 'Optymalne (dopuszczalne)';
+      }
+
+      document.getElementById('execTime').textContent =
+        `Czas ED: ${edTimeMs.toFixed(1)} ms | Czas DP: ${dpTimeMs.toFixed(1)} ms`;
+
+      document.getElementById('kpiTotalCost').textContent = `${fmt(kpi.totalCost, 0)} PLN`;
+      document.getElementById('kpiCostBreakdown').textContent =
+        `Paliwo: ${fmt(kpi.totalFuelCost, 0)} | Rozruchy: ${fmt(kpi.totalStartupCost, 0)} PLN`;
+
+      document.getElementById('kpiEnergy').textContent = `${fmt(kpi.totalEnergy, 1)} MWh`;
+      document.getElementById('kpiDemandSub').textContent = `Zapotrzebowanie: ${fmt(kpi.totalDemand, 1)} MWh`;
+
+      document.getElementById('kpiStartupCost').textContent = `${fmt(kpi.totalStartupCost, 0)} PLN`;
+      document.getElementById('kpiStartupsSub').textContent =
+        `Rozruchy: ${kpi.totalStartups} | Odstawienia: ${kpi.totalShutdowns}`;
+
+      document.getElementById('kpiLoadFactor').textContent = `${fmt(kpi.avgLoadFactorPct, 1)}%`;
+      document.getElementById('kpiActiveSub').textContent =
+        `Śr. aktywnych turbin: ${fmt(kpi.avgActiveUnits, 2)} / ${params.numTurbines}`;
+
+      document.getElementById('kpiAvgEff').textContent = `${fmt(kpi.avgEffPct, 2)}%`;
+      document.getElementById('kpiFuelPowerSub').textContent =
+        `Energia w paliwie: ${fmt(kpi.totalFuelEnergy, 1)} MWh`;
+
+      const defEl = document.getElementById('kpiDeficit');
+      defEl.textContent = `${fmt(kpi.totalDeficit, 1)} MWh`;
+      defEl.className = `kpi-value ${kpi.totalDeficit > 0 ? 'val-neg' : 'val-pos'}`;
+      document.getElementById('kpiDeficitSub').textContent = `Godziny z deficytem: ${kpi.deficitHours}`;
+    }
+
+    function renderCharts(res) {
+      const ctx1 = document.getElementById('dispatchChart').getContext('2d');
+      const labels = res.rows.map(r => r.label);
+      const N = res.params.numTurbines;
+
+      const datasets = [];
+      for (let i = 0; i < N; i++) {
+        datasets.push({
+          type: 'bar',
+          label: `T${i + 1} [MW]`,
+          data: res.rows.map(r => Number(r.powers[i].toFixed(2))),
+          backgroundColor: TURBINE_COLORS[i % TURBINE_COLORS.length],
+          stack: 'gen',
+          yAxisID: 'yPower',
+          order: 3
+        });
+      }
+
+      datasets.push({
+        type: 'line',
+        label: 'Zapotrzebowanie [MW]',
+        data: res.rows.map(r => Number(r.demand.toFixed(2))),
+        borderColor: '#f8fafc',
+        backgroundColor: '#f8fafc',
+        borderWidth: 2.5,
+        pointRadius: 2.5,
+        tension: 0.2,
+        yAxisID: 'yPower',
+        order: 1
+      });
+
+      datasets.push({
+        type: 'line',
+        label: 'Cena gazu [PLN/MWh]',
+        data: res.rows.map(r => Number(r.price.toFixed(2))),
+        borderColor: '#ef4444',
+        backgroundColor: '#ef4444',
+        borderWidth: 2,
+        borderDash: [6, 4],
+        pointRadius: 2,
+        tension: 0.25,
+        yAxisID: 'yPrice',
+        order: 0
+      });
+
+      if (dispatchChart) dispatchChart.destroy();
+      dispatchChart = new Chart(ctx1, {
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#e2e8f0', font: { size: 11 } } },
+            tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.95)', borderColor: '#334155', borderWidth: 1 }
+          },
+          scales: {
+            x: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            yPower: {
+              type: 'linear', position: 'left', stacked: true, beginAtZero: true,
+              title: { display: true, text: 'Moc [MW]', color: '#38bdf8' },
+              ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' }
+            },
+            yPrice: {
+              type: 'linear', position: 'right', beginAtZero: false,
+              title: { display: true, text: 'Cena gazu [PLN/MWh]', color: '#ef4444' },
+              ticks: { color: '#ef4444' }, grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('effChart').getContext('2d');
+      const { pMin, pMax, baseEff, twins } = res.params;
+      const steps = 25;
+      const pAxis = Array.from({ length: steps + 1 }, (_, s) =>
+        Number((pMin + ((pMax - pMin) * s) / steps).toFixed(1))
+      );
+
+      const effDatasets = twins.map((tw, i) => ({
+        label: tw.shortName,
+        data: pAxis.map(p => Number(turbineEfficiencyPct(p, tw, baseEff, pMin, pMax).toFixed(2))),
+        borderColor: TURBINE_COLORS[i % TURBINE_COLORS.length],
+        backgroundColor: TURBINE_COLORS[i % TURBINE_COLORS.length],
+        borderWidth: 2.2,
+        pointRadius: 0,
+        tension: 0.3
+      }));
+
+      if (effChart) effChart.destroy();
+      effChart = new Chart(ctx2, {
+        type: 'line',
+        data: { labels: pAxis, datasets: effDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#e2e8f0', font: { size: 11 } } },
+            tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.95)', borderColor: '#334155', borderWidth: 1 }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Moc turbiny [MW]', color: '#94a3b8' },
+              ticks: { color: '#94a3b8', maxTicksLimit: 7 },
+              grid: { color: 'rgba(51,65,85,0.35)' }
+            },
+            y: {
+              title: { display: true, text: 'Sprawność [%]', color: '#22c55e' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(51,65,85,0.35)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderStateMap(res) {
+      const table = document.getElementById('stateMapTable');
+      const N = res.params.numTurbines;
+      let html = '<thead><tr><th>Turbina</th>';
+      for (const r of res.rows) {
+        html += `<th>${r.label}</th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      for (let i = 0; i < N; i++) {
+        html += `<tr><td class="row-label">T${i + 1}</td>`;
+        for (const r of res.rows) {
+          const st = r.statuses[i];
+          if (st === 'ON') {
+            html += `<td class="st-cell st-on" title="T${i + 1} @ ${r.label}: ON (${fmt(r.powers[i], 1)} MW)">${Math.round(r.powers[i])}</td>`;
+          } else if (st === 'START') {
+            html += `<td class="st-cell st-start" title="T${i + 1} @ ${r.label}: ROZRUCH (0 MW)">S</td>`;
+          } else {
+            html += `<td class="st-cell st-off" title="T${i + 1} @ ${r.label}: OFF">–</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    function renderTable(res) {
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+      const N = res.params.numTurbines;
+
+      let h = '<tr><th>Godzina</th><th>Cena [PLN/MWh]</th><th>Zapotrz. [MW]</th>';
+      for (let i = 0; i < N; i++) h += `<th>T${i + 1} [MW]</th>`;
+      h += '<th>Suma [MW]</th><th>Deficyt [MW]</th><th>Koszt pal. [PLN]</th><th>Koszt rozr. [PLN]</th><th>Koszt razem [PLN]</th></tr>';
+      thead.innerHTML = h;
+
+      let b = '';
+      for (const r of res.rows) {
+        const cls = r.deficit > 1e-5 ? 'class="row-deficit"' : '';
+        b += `<tr ${cls}>`;
+        b += `<td>${r.label}</td>`;
+        b += `<td>${fmt(r.price, 2)}</td>`;
+        b += `<td>${fmt(r.demand, 1)}</td>`;
+        for (let i = 0; i < N; i++) {
+          const st = r.statuses[i];
+          const p = r.powers[i];
+          if (st === 'START') {
+            b += `<td class="cell-start">START</td>`;
+          } else if (st === 'OFF') {
+            b += `<td class="cell-off">OFF</td>`;
+          } else {
+            b += `<td>${fmt(p, 1)}</td>`;
+          }
+        }
+        b += `<td><strong>${fmt(r.totalPower, 1)}</strong></td>`;
+        b += `<td class="${r.deficit > 0 ? 'val-neg' : ''}">${fmt(r.deficit, 1)}</td>`;
+        b += `<td>${fmt(r.fuelCost, 2)}</td>`;
+        b += `<td class="${r.startupCost > 0 ? 'val-warn' : 'cell-off'}">${fmt(r.startupCost, 0)}</td>`;
+        b += `<td><strong>${fmt(r.totalCost, 2)}</strong></td>`;
+        b += '</tr>';
+      }
+      tbody.innerHTML = b;
+    }
+
+    function executeAndRender() {
+      const alerts = [];
+      const { params, errors } = readParams();
+      if (errors.length > 0) {
+        renderAlerts(errors.map(m => ({ type: 'error', message: m })));
+        return;
+      }
+
+      if (currentPriceData.values.length !== currentDemandData.values.length) {
+        alerts.push({
+          type: 'warning',
+          message: `Różna liczba kroków w plikach CSV (Ceny: ${currentPriceData.values.length}, Zapotrzebowanie: ${currentDemandData.values.length}). Przeliczono wspólną część: ${Math.min(currentPriceData.values.length, currentDemandData.values.length)} kroków.`
+        });
+      }
+
+      const labels = currentDemandData.isCustom ? currentDemandData.labels : currentPriceData.labels;
+      const res = runOptimization(currentPriceData.values, currentDemandData.values, labels, params);
+      lastResult = res;
+
+      const maxCap = params.numTurbines * params.pMax;
+      const peakDemand = Math.max(...currentDemandData.values.slice(0, res.T));
+      if (peakDemand > maxCap) {
+        alerts.push({
+          type: 'error',
+          message: `Suma mocy maksymalnych turbin (${fmt(maxCap, 1)} MW) nie pokrywa szczytowego zapotrzebowania (${fmt(peakDemand, 1)} MW).`
+        });
+      } else if (res.kpi.deficitHours > 0) {
+        alerts.push({
+          type: 'error',
+          message: `Wystąpił deficyt mocy w ${res.kpi.deficitHours} h z powodu ograniczeń rozruchu (czas rozruchu / stan początkowy / min. czas postoju). Zmień stan początkowy 00:00 lub skróć czas rozruchu.`
+        });
+      }
+
+      if (res.kpi.surplusHours > 0) {
+        alerts.push({
+          type: 'warning',
+          message: `W ${res.kpi.surplusHours} h wystąpiła wymuszona nadprodukcja ponad zapotrzebowanie (ograniczenie P_min lub T_on).`
+        });
+      }
+
+      renderAlerts(alerts);
+      renderSummaryAndKpi(res);
+      renderCharts(res);
+      renderStateMap(res);
+      renderTable(res);
+    }
+
+    // =========================================================================
+    // 7. OBSŁUGA ZDARZEŃ I EKSPORTU CSV
+    // =========================================================================
+    function attachUploader(inputId, statusId, labelName, setter) {
+      const input = document.getElementById(inputId);
+      const status = document.getElementById(statusId);
+
+      input.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = parseCsv(ev.target.result, labelName);
+            setter({ labels: parsed.labels, values: parsed.values, isCustom: true });
+            status.style.color = '#22c55e';
+            status.textContent = `Wgrano: ${file.name} (${parsed.values.length} kroków, sep: "${parsed.sep}")`;
+            executeAndRender();
+          } catch (err) {
+            status.style.color = '#ef4444';
+            status.textContent = `Błąd: ${file.name}`;
+            renderAlerts([{ type: 'error', message: err.message }]);
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+    }
+
+    function exportCsv() {
+      if (!lastResult) return;
+      const N = lastResult.params.numTurbines;
+      const headers = ['Godzina', 'Cena_PLN_MWh', 'Zapotrzebowanie_MW'];
+      for (let i = 0; i < N; i++) headers.push(`T${i + 1}_MW`, `T${i + 1}_Stan`);
+      headers.push('Suma_MW', 'Deficyt_MW', 'Koszt_paliwa_PLN', 'Koszt_rozruchu_PLN', 'Koszt_razem_PLN');
+
+      const lines = [headers.join(';')];
+      for (const r of lastResult.rows) {
+        const unitCols = [];
+        for (let i = 0; i < N; i++) {
+          unitCols.push(r.powers[i].toFixed(2), r.statuses[i]);
+        }
+        lines.push([
+          r.label,
+          r.price.toFixed(2),
+          r.demand.toFixed(2),
+          ...unitCols,
+          r.totalPower.toFixed(2),
+          r.deficit.toFixed(2),
+          r.fuelCost.toFixed(2),
+          r.startupCost.toFixed(2),
+          r.totalCost.toFixed(2)
+        ].join(';'));
+      }
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `harmonogram_dp_turbiny_${lastResult.T}h.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    attachUploader('priceFile', 'priceStatus', 'Ceny gazu', d => { currentPriceData = d; });
+    attachUploader('demandFile', 'demandStatus', 'Zapotrzebowanie na moc', d => { currentDemandData = d; });
+
+    document.getElementById('solverMode').addEventListener('change', e => {
+      const dpBox = document.getElementById('dpParamsBox');
+      if (e.target.value === 'dp') dpBox.classList.remove('hidden');
+      else dpBox.classList.add('hidden');
+      executeAndRender();
+    });
+
+    document.getElementById('numTurbines').addEventListener('change', e => {
+      const n = Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 4));
+      e.target.value = n;
+      buildTwinsUI(n);
+      executeAndRender();
+    });
+
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      currentPriceData = { labels: [...DEFAULT_LABELS], values: [...DEFAULT_PRICES], isCustom: false };
+      currentDemandData = { labels: [...DEFAULT_LABELS], values: [...DEFAULT_DEMAND], isCustom: false };
+      document.getElementById('priceFile').value = '';
+      document.getElementById('demandFile').value = '';
+      document.getElementById('priceStatus').style.color = '#22c55e';
+      document.getElementById('priceStatus').textContent = 'Dane domyślne (24 h z notatnika)';
+      document.getElementById('demandStatus').style.color = '#22c55e';
+      document.getElementById('demandStatus').textContent = 'Dane domyślne (24 h)';
+      executeAndRender();
+    });
+
+    document.getElementById('runOptBtn').addEventListener('click', executeAndRender);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      buildTwinsUI(4);
+      executeAndRender();
+    });
+  </script>
+</body>
+</html>

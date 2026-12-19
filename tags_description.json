@@ -1,0 +1,139 @@
+{
+  "timestamp": {
+    "type": "datetime",
+    "unit": "ISO-8601",
+    "description": "Timestamp of the measurement"
+  },
+
+  "Total_MW_mw": {
+    "type": "float",
+    "unit": "MW",
+    "description": "Total electrical power output of the power plant unit. Represents the combined output of the gas turbine and downstream systems (e.g. steam cycle)"
+  },
+
+  "gt_net_shaft_power_MW": {
+    "type": "float",
+    "unit": "MW",
+    "description": "Net shaft power produced by the gas turbine. Represents mechanical or electrical output of the gas turbine alone, after internal losses."
+  },
+
+  "Fuel_flow_t_per_h": {
+    "type": "float",
+    "unit": "t/h",
+    "description": "Mass flow rate of the gaseous fuel supplied to the gas turbine combustion chamber."
+  },
+  
+  "fuel_hhv": {
+    "type": "float",
+    "unit": "MJ/kg",
+    "description": "Higher Heating Value (HHV) of the gaseous fuel."
+  },
+
+  "CO2": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of CO2 in the fuel gas composition."
+  },
+
+  "N2": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of nitrogen (N2) in the fuel gas composition."
+  },
+
+  "CH4": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of methane (CH4) in the fuel gas composition. Dominant combustible component of natural gas."
+  },
+
+  "C2H6": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of ethane (C2H6) in the fuel gas composition."
+  },
+
+  "C3H8": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of propane (C3H8) in the fuel gas composition."
+  },
+
+  "n-C4H10": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of normal butane (n-C4H10) in the fuel gas composition."
+  },
+
+  "i-C4H10": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of iso-butane (i-C4H10) in the fuel gas composition."
+  },
+
+  "n-C5H12": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of normal pentane (n-C5H12) in the fuel gas composition."
+  },
+
+  "i-C5H12": {
+    "type": "float",
+    "unit": "fraction",
+    "description": "Molar fraction of iso-pentane (i-C5H12) in the fuel gas composition."
+  },
+
+  "comp_inlet_temp": {
+    "type": "float",
+    "unit": "degC",
+    "description": "Ambient air temperature at the compressor inlet."
+  },
+
+  "comp_inlet_humid": {
+    "type": "float",
+    "unit": "percent",
+    "description": "Relative humidity of the inlet air at the compressor inlet."
+  },
+
+  "comp_inlet_pressure": {
+    "type": "float",
+    "unit": "mmHg(abs)",
+    "description": "Absolute pressure of the air at the compressor inlet, expressed in millimeters of mercury (mmHg)."
+  },
+
+  "comp_outlet_temp": {
+    "type": "float",
+    "unit": "degC",
+    "description": "Air temperature at the outlet of the compressor, after compression and before entering the combustion chamber."
+  },
+
+  "comp_outlet_pressure": {
+    "type": "float",
+    "unit": "bar(abs)",
+    "description": "Absolute pressure of the air at the outlet of the compressor."
+  },
+
+  "o2_stack": {
+    "type": "float",
+    "unit": "percent",
+    "description": "Oxygen concentration in the exhaust gas."
+  },
+
+  "gt_exhaust_gas_temp_degC": {
+    "type": "float",
+    "unit": "degC",
+    "description": "Temperature of the exhaust gases leaving the gas turbine, upstream of the heat recovery steam generator (HRSG)."
+  },
+
+  "gt_exhaust_gas_pressure_mmh2o": {
+    "type": "float",
+    "unit": "mmH2O",
+    "description": "Static pressure of the exhaust gases expressed as millimeters of water column."
+  },
+
+  "cooling_water_flow_t_h": {
+    "type": "float",
+    "unit": "t/h",
+    "description": "Mass flow rate of cooling water used for gas turbine auxiliary cooling systems."
+  }
+}
